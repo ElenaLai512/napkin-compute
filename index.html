@@ -1,0 +1,1042 @@
+<title>餐巾紙算力學</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --bg:#E6EEDC;
+    --bg-alt:#F4F8EF;
+    --card:#F8FBF4;
+    --grid-line: rgba(38,56,36,.13);
+    --margin-line: rgba(194,65,12,.32);
+    --ink:#1B2A1E;
+    --ink-soft:#4D5C4B;
+    --ink-faint:#7C8A78;
+    --accent:#C2410C;
+    --accent-ink:#FFF7ED;
+    --accent-soft: rgba(194,65,12,.12);
+    --accent2:#0C8CA3;
+    --accent2-soft: rgba(12,140,163,.14);
+    --good:#2F7D4F;
+    --good-soft: rgba(47,125,79,.14);
+    --critical:#B91C1C;
+    --critical-soft: rgba(185,28,28,.12);
+    --mem-c:#8A6D1F;
+    --mem-d:#55684F;
+    --shadow: 0 1px 0 rgba(27,42,30,.06), 0 8px 20px -14px rgba(27,42,30,.35);
+    --font-display:'LXGW WenKai TC','Noto Serif TC',serif;
+    --font-body:'Noto Sans TC',-apple-system,BlinkMacSystemFont,sans-serif;
+    --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --radius: 3px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#141B12;
+      --bg-alt:#1A2318;
+      --card:#1D2A1B;
+      --grid-line: rgba(200,220,190,.09);
+      --margin-line: rgba(217,99,30,.4);
+      --ink:#E9F1E1;
+      --ink-soft:#AEBFA8;
+      --ink-faint:#71806D;
+      --accent:#D9631E;
+      --accent-ink:#1C0E04;
+      --accent-soft: rgba(217,99,30,.16);
+      --accent2:#28A69C;
+      --accent2-soft: rgba(40,166,156,.16);
+      --good:#4ADE80;
+      --good-soft: rgba(74,222,128,.14);
+      --critical:#F87171;
+      --critical-soft: rgba(248,113,113,.14);
+      --mem-c:#C9A227;
+      --mem-d:#7C9473;
+      --shadow: 0 1px 0 rgba(0,0,0,.3), 0 12px 28px -16px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#141B12;
+    --bg-alt:#1A2318;
+    --card:#1D2A1B;
+    --grid-line: rgba(200,220,190,.09);
+    --margin-line: rgba(217,99,30,.4);
+    --ink:#E9F1E1;
+    --ink-soft:#AEBFA8;
+    --ink-faint:#71806D;
+    --accent:#D9631E;
+    --accent-ink:#1C0E04;
+    --accent-soft: rgba(217,99,30,.16);
+    --accent2:#28A69C;
+    --accent2-soft: rgba(40,166,156,.16);
+    --good:#4ADE80;
+    --good-soft: rgba(74,222,128,.14);
+    --critical:#F87171;
+    --critical-soft: rgba(248,113,113,.14);
+    --mem-c:#C9A227;
+    --mem-d:#7C9473;
+    --shadow: 0 1px 0 rgba(0,0,0,.3), 0 12px 28px -16px rgba(0,0,0,.6);
+  }
+
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:16px;
+    line-height:1.7;
+    background-image:
+      repeating-linear-gradient(var(--grid-line) 0 1px, transparent 1px 28px);
+  }
+  ::selection{ background:var(--accent-soft); color:var(--ink); }
+  a{ color:var(--accent2); }
+  h1,h2,h3,h4{ font-family:var(--font-display); text-wrap:balance; margin:0 0 .4em; font-weight:700; }
+  p{ margin:0 0 1em; }
+  .num, .mono, input, select, button{ font-family:var(--font-mono); }
+  .tabular{ font-variant-numeric: tabular-nums; }
+  :focus-visible{ outline:2.5px solid var(--accent); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
+  }
+  html{ scroll-behavior:smooth; }
+
+  /* ============ LAYOUT ============ */
+  .app{ display:flex; max-width:1220px; margin:0 auto; align-items:flex-start; }
+  .toc{
+    position:sticky; top:0; height:100vh; width:230px; flex:none;
+    padding:28px 10px 28px 24px; overflow-y:auto;
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .toc-brand{ font-family:var(--font-display); font-size:1.05rem; margin-bottom:18px; line-height:1.3; }
+  .toc-brand small{ display:block; font-family:var(--font-mono); font-size:.62rem; letter-spacing:.12em; color:var(--ink-faint); text-transform:uppercase; margin-top:4px;}
+  .toc a{
+    display:flex; gap:10px; align-items:baseline; text-decoration:none; color:var(--ink-soft);
+    padding:6px 8px; border-radius:var(--radius); font-size:.85rem;
+  }
+  .toc a:hover{ background:var(--card); color:var(--ink); }
+  .toc a.active{ background:var(--accent-soft); color:var(--ink); font-weight:600; }
+  .toc a .n{ font-family:var(--font-mono); font-size:.72rem; color:var(--accent); flex:none; width:1.6em; }
+  .toc a .check{ margin-left:auto; color:var(--good); opacity:0; font-size:.75rem; }
+  .toc a.visited .check{ opacity:1; }
+  .toc-progress{ margin-top:14px; padding:0 8px; }
+  .toc-progress-track{ height:4px; background:var(--grid-line); border-radius:2px; overflow:hidden; }
+  .toc-progress-fill{ height:100%; width:0%; background:var(--accent); transition:width .3s ease; }
+  .toc-progress-label{ font-family:var(--font-mono); font-size:.65rem; color:var(--ink-faint); margin-top:6px; letter-spacing:.04em; }
+
+  main{ flex:1; min-width:0; border-left:1px solid var(--margin-line); }
+
+  section, .hero{ padding:64px clamp(20px,5vw,72px); border-bottom:1px dashed var(--grid-line); position:relative; }
+  section:last-of-type{ border-bottom:none; }
+  .content-col{ max-width:640px; }
+  .wide-col{ max-width:820px; }
+
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:var(--font-mono); font-size:.7rem; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--accent); margin-bottom:14px;
+  }
+  .eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--accent); }
+
+  .stamp{
+    display:inline-block; border:2px solid var(--accent); color:var(--accent);
+    padding:3px 10px; font-family:var(--font-mono); font-size:.68rem; letter-spacing:.08em;
+    transform:rotate(-3deg); border-radius:2px; text-transform:uppercase;
+  }
+
+  h2.ch-title{ font-size:clamp(1.5rem,3vw,2.1rem); }
+  h3{ font-size:1.15rem; margin-top:1.6em;}
+  .lede{ font-size:1.05rem; color:var(--ink-soft); }
+
+  /* ============ HERO ============ */
+  .hero{ padding-top:80px; padding-bottom:56px; }
+  .hero-eq{
+    font-family:var(--font-mono); font-weight:700; font-size:clamp(2.2rem,7vw,4.2rem);
+    color:var(--ink); margin:18px 0 8px; letter-spacing:-.01em;
+  }
+  .hero-eq span{ color:var(--accent); }
+  .hero-sub{ max-width:600px; color:var(--ink-soft); font-size:1.05rem; }
+  .hero-meta{
+    margin-top:28px; display:flex; flex-wrap:wrap; gap:10px 22px; font-size:.82rem; color:var(--ink-faint);
+    font-family:var(--font-mono);
+  }
+  .hero-meta a{ color:var(--ink-faint); text-decoration-color:var(--grid-line); }
+  .hero-cta{
+    display:inline-block; margin-top:30px; background:var(--accent); color:var(--accent-ink);
+    padding:11px 22px; border-radius:2px; text-decoration:none; font-weight:600; font-size:.92rem;
+    box-shadow:var(--shadow);
+  }
+
+  /* ============ CALLOUT / CALC BOX ============ */
+  .callout{
+    border:1.5px dashed var(--ink-faint); border-radius:6px; padding:16px 18px; margin:22px 0;
+    background:var(--bg-alt); font-size:.92rem; color:var(--ink-soft);
+  }
+  .callout strong{ color:var(--ink); }
+  .callout.accent{ border-color:var(--accent); background:var(--accent-soft); }
+
+  .calc{
+    background:var(--card); border:1px solid var(--grid-line); border-radius:8px;
+    padding:26px clamp(16px,3vw,30px); margin:28px 0; box-shadow:var(--shadow);
+  }
+  .calc-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; flex-wrap:wrap;}
+  .calc-head h4{ margin:0; font-family:var(--font-display); font-size:1.05rem; }
+  .preset-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .preset-btn{
+    font-family:var(--font-mono); font-size:.72rem; border:1px solid var(--grid-line); background:transparent;
+    color:var(--ink-soft); padding:5px 10px; border-radius:20px; cursor:pointer;
+  }
+  .preset-btn:hover{ border-color:var(--accent); color:var(--accent); }
+
+  .field-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px 24px; }
+  @media (max-width:640px){ .field-grid{ grid-template-columns:1fr; } }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{ font-size:.78rem; color:var(--ink-soft); display:flex; justify-content:space-between; }
+  .field label .val{ font-family:var(--font-mono); color:var(--accent); font-weight:600; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:4px; background:var(--grid-line);
+    border-radius:2px; accent-color:var(--accent); cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+    background:var(--accent); border:3px solid var(--card); box-shadow:0 0 0 1px var(--accent);
+    margin-top:-7px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px; height:16px; border-radius:50%; background:var(--accent); border:3px solid var(--card); box-shadow:0 0 0 1px var(--accent);
+  }
+  select{
+    background:var(--bg-alt); color:var(--ink); border:1px solid var(--grid-line); border-radius:4px;
+    padding:8px 10px; font-size:.85rem; width:100%;
+  }
+
+  .calc-out{
+    margin-top:22px; padding-top:20px; border-top:1px dashed var(--grid-line);
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:16px 20px;
+  }
+  .stat .stat-label{ font-size:.72rem; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.06em; }
+  .stat .stat-val{ font-family:var(--font-mono); font-size:1.5rem; font-weight:700; color:var(--ink); }
+  .stat .stat-val.accent{ color:var(--accent); }
+  .stat .stat-unit{ font-size:.75rem; color:var(--ink-faint); }
+
+  /* bar */
+  .bar-row{ display:flex; align-items:center; gap:12px; margin:8px 0; }
+  .bar-row .bar-label{ width:118px; flex:none; font-size:.78rem; color:var(--ink-soft); }
+  .bar-track{ flex:1; height:16px; background:var(--bg-alt); border-radius:3px; overflow:hidden; display:flex; }
+  .bar-seg{ height:100%; }
+  .bar-row .bar-val{ width:110px; flex:none; text-align:right; font-family:var(--font-mono); font-size:.8rem; color:var(--ink); }
+  .legend-row{ display:flex; gap:16px; flex-wrap:wrap; font-size:.76rem; color:var(--ink-soft); margin-top:10px; }
+  .legend-row .sw{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+
+  /* table */
+  .tbl-wrap{ overflow-x:auto; margin:22px 0; border:1px solid var(--grid-line); border-radius:8px; }
+  table{ border-collapse:collapse; width:100%; min-width:640px; font-size:.86rem; }
+  th,td{ padding:10px 14px; text-align:left; border-bottom:1px solid var(--grid-line); white-space:nowrap; }
+  thead th{ font-family:var(--font-mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint); background:var(--bg-alt); }
+  tbody tr:last-child td{ border-bottom:none; }
+  .chip{ display:inline-block; padding:2px 8px; border-radius:20px; font-size:.78rem; }
+  .chip.hit{ background:var(--accent-soft); color:var(--accent); font-weight:600; }
+
+  /* buttons */
+  .btn{
+    font-family:var(--font-body); font-weight:600; font-size:.85rem; border:1px solid var(--ink);
+    background:var(--ink); color:var(--bg); padding:9px 18px; border-radius:3px; cursor:pointer;
+  }
+  .btn.ghost{ background:transparent; color:var(--ink); }
+  .btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .btn-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+
+  /* bpe */
+  .bpe-word{ display:inline-flex; margin:4px 10px 4px 0; }
+  .bpe-sym{
+    font-family:var(--font-mono); font-size:.85rem; padding:4px 7px; border:1px solid var(--grid-line);
+    background:var(--bg-alt); margin-right:2px; border-radius:3px; color:var(--ink-soft);
+  }
+  .bpe-sym.merged{ background:var(--accent-soft); border-color:var(--accent); color:var(--ink); font-weight:600; }
+  .bpe-freq{ font-size:.7rem; color:var(--ink-faint); align-self:center; margin-left:4px; }
+  .bpe-step-info{ font-family:var(--font-mono); font-size:.85rem; background:var(--bg-alt); padding:10px 14px; border-radius:6px; margin-top:16px; }
+
+  /* svg diagrams */
+  .diagram{ width:100%; height:auto; }
+  .diagram text{ font-family:var(--font-mono); }
+
+  /* quiz */
+  .quiz-q{ background:var(--card); border:1px solid var(--grid-line); border-radius:8px; padding:22px; margin:18px 0; box-shadow:var(--shadow); }
+  .quiz-q h4{ font-family:var(--font-body); font-size:.98rem; margin-bottom:14px; }
+  .quiz-opts{ display:flex; flex-direction:column; gap:8px; }
+  .quiz-opt{
+    text-align:left; border:1px solid var(--grid-line); background:var(--bg-alt); color:var(--ink);
+    padding:10px 14px; border-radius:6px; cursor:pointer; font-size:.86rem; font-family:var(--font-body);
+  }
+  .quiz-opt:hover:not(:disabled){ border-color:var(--accent); }
+  .quiz-opt.correct{ background:var(--good-soft); border-color:var(--good); font-weight:600; }
+  .quiz-opt.wrong{ background:var(--critical-soft); border-color:var(--critical); }
+  .quiz-explain{ margin-top:12px; font-size:.85rem; color:var(--ink-soft); display:none; }
+  .quiz-explain.show{ display:block; }
+  .quiz-score{
+    position:sticky; bottom:16px; margin-top:24px; background:var(--ink); color:var(--bg);
+    padding:14px 20px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;
+    font-family:var(--font-mono); box-shadow:var(--shadow);
+  }
+
+  .takeaway-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:24px; }
+  @media (max-width:780px){ .takeaway-grid{ grid-template-columns:1fr; } }
+  .takeaway{ background:var(--card); border:1px solid var(--grid-line); border-radius:8px; padding:20px; box-shadow:var(--shadow); }
+  .takeaway .tn{ font-family:var(--font-mono); font-size:1.6rem; color:var(--accent); font-weight:700; }
+  .takeaway h4{ font-family:var(--font-body); font-size:1rem; margin:8px 0; }
+  .takeaway p{ font-size:.85rem; color:var(--ink-soft); margin:0; }
+
+  footer{ padding:40px clamp(20px,5vw,72px) 80px; font-size:.78rem; color:var(--ink-faint); }
+  footer a{ color:var(--ink-faint); }
+
+  /* mobile nav */
+  .mobile-toc{ display:none; }
+  @media (max-width:900px){
+    .toc{ display:none; }
+    main{ border-left:none; }
+    .mobile-toc{
+      display:flex; position:sticky; top:0; z-index:20; background:var(--bg);
+      border-bottom:1px solid var(--grid-line); overflow-x:auto; padding:10px 12px; gap:6px;
+      backdrop-filter:blur(2px);
+    }
+    .mobile-toc a{
+      flex:none; font-family:var(--font-mono); font-size:.68rem; color:var(--ink-soft);
+      border:1px solid var(--grid-line); padding:5px 9px; border-radius:14px; text-decoration:none; white-space:nowrap;
+    }
+    .mobile-toc a.active{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  }
+</style>
+
+<div class="mobile-toc" id="mobileToc"></div>
+
+<div class="app">
+  <nav class="toc" id="toc" aria-label="章節目錄">
+    <div class="toc-brand">餐巾紙算力學
+      <small>CS336 · Lecture 1–6</small>
+    </div>
+    <div id="tocLinks"></div>
+    <div class="toc-progress">
+      <div class="toc-progress-track"><div class="toc-progress-fill" id="progressFill"></div></div>
+      <div class="toc-progress-label" id="progressLabel">0 / 10 已讀</div>
+    </div>
+  </nav>
+
+  <main>
+    <header class="hero" id="ch-0" data-title="開場">
+      <div class="eyebrow"><span class="dot"></span>STANFORD CS336 · LECTURE 1–6 互動筆記</div>
+      <h1 class="hero-eq">FLOPs ≈ <span>6</span> · <span>N</span> · <span>D</span></h1>
+      <p class="hero-sub">一門教你「把語言模型從零蓋出來」的史丹佛課程，前六講其實只回答一件事：<strong>成本</strong>。訓練一個模型要跑幾天、一張顯卡塞得下多大的模型——這些聽起來很內行的問題，答案通常只是幾個乘法和除法，可以在一張餐巾紙上算出來。這個頁面把那張餐巾紙變成你可以自己動手調的計算機。</p>
+      <div class="hero-meta">
+        <span>來源影片：《從零開始訓練一個大型語言模型｜Stanford 公開課｜上集》· Jim AI Notebook</span>
+        <span>原始課程：Stanford CS336, Spring 2025</span>
+      </div>
+      <a href="#ch-1" class="hero-cta">開始 →</a>
+    </header>
+
+    <!-- 1 -->
+    <section id="ch-1" data-title="為什麼要重造輪子">
+      <div class="content-col">
+        <span class="stamp">01 · 動機</span>
+        <h2 class="ch-title">為什麼要從零學一次</h2>
+        <p class="lede">會呼叫 API 的人很多，但知道 API 背後那些數字怎麼來的人很少。</p>
+        <p>現在幾乎每個人都能用幾行程式呼叫一個大型語言模型，但很少人真的算過：這個模型花了多少張卡、多少天、多少電費才被訓練出來。CS336 的立場很直接——如果你只是呼叫別人訓練好的模型，你永遠沒辦法對「要不要換一個更大的模型」「這個訓練值不值得」做出真正有依據的判斷。</p>
+        <p>好消息是，這些判斷不需要天才等級的知識。整條訓練管線裡最重要的幾個數字——算力、顯存、頻寬——彼此之間的關係，其實只靠國中數學就能推導。這個頁面接下來的每一節，都會給你一個可以自己動手調的小計算機，讓你直接感受這些數字怎麼互相牽動。</p>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section id="ch-2" data-title="6ND 公式">
+      <div class="content-col">
+        <span class="stamp">02 · 算力</span>
+        <h2 class="ch-title">6ND 公式：訓練到底要跑幾天</h2>
+        <p class="lede">訓練一個模型要花多久，幾乎不需要看任何 benchmark，用一條近似公式就能估。</p>
+        <p>先算「做一次前向傳播」要多少浮點運算（FLOPs）。Transformer 裡幾乎所有算力都花在矩陣乘法上，而一次 <span class="num">m×n</span> 乘 <span class="num">n×k</span> 的矩陣乘法大約要 <span class="num">2·m·n·k</span> 次浮點運算（一次乘法＋一次加法）。把整個模型的參數量記作 <span class="num">N</span>，處理一個 token 大致會用到每個參數各一次乘一次加，所以一個 token 的前向傳播 ≈ <span class="num">2N</span> FLOPs。</p>
+        <p>反向傳播呢？它要對每個矩陣乘法多算「對輸入的梯度」和「對權重的梯度」兩份，運算量大約是前向的兩倍，也就是 <span class="num">4N</span>。前向加反向，一個 token 總共 ≈ <span class="num">6N</span> FLOPs。訓練資料有 <span class="num">D</span> 個 token，於是：</p>
+        <div class="callout accent"><strong>訓練總算力 ≈ 6 × N × D FLOPs</strong> —— 這就是「6ND 公式」，CS336 開場就用它把「訓練成本」從一個模糊的直覺，變成一個可以算出來的數字。</div>
+      </div>
+
+      <div class="calc wide-col" id="calc6nd">
+        <div class="calc-head">
+          <h4>算算看：這個模型要練幾天</h4>
+          <div class="preset-row">
+            <button class="preset-btn" data-preset="llama70b">Llama-3 70B 量級</button>
+            <button class="preset-btn" data-preset="small">7B 小模型</button>
+            <button class="preset-btn" data-preset="frontier">前沿旗艦量級</button>
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label>模型參數量 N <span class="val" id="v-N"></span></label>
+            <input type="range" id="s-N" min="8" max="12.3" step="0.02">
+          </div>
+          <div class="field">
+            <label>訓練 token 數 D <span class="val" id="v-D"></span></label>
+            <input type="range" id="s-D" min="10" max="13.4" step="0.02">
+          </div>
+          <div class="field">
+            <label>GPU 數量 <span class="val" id="v-G"></span></label>
+            <input type="range" id="s-G" min="0" max="5" step="0.02">
+          </div>
+          <div class="field">
+            <label>MFU（算力實際利用率）<span class="val" id="v-M"></span></label>
+            <input type="range" id="s-M" min="10" max="60" step="1">
+          </div>
+          <div class="field">
+            <label>GPU 型號（峰值算力）</label>
+            <select id="s-GPU"></select>
+          </div>
+          <div class="field">
+            <label>每張卡每小時租金 <span class="val" id="v-P"></span></label>
+            <input type="range" id="s-P" min="1" max="8" step="0.1">
+          </div>
+        </div>
+        <div class="calc-out">
+          <div class="stat"><div class="stat-label">總訓練算力</div><div class="stat-val accent tabular" id="o-flops">–</div><div class="stat-unit">FLOPs</div></div>
+          <div class="stat"><div class="stat-label">單卡等效天數</div><div class="stat-val tabular" id="o-gpudays">–</div><div class="stat-unit">GPU-days</div></div>
+          <div class="stat"><div class="stat-label">實際訓練時間</div><div class="stat-val accent tabular" id="o-days">–</div><div class="stat-unit" id="o-days-sub">天</div></div>
+          <div class="stat"><div class="stat-label">粗估硬體成本</div><div class="stat-val tabular" id="o-cost">–</div><div class="stat-unit">美元</div></div>
+        </div>
+        <p class="callout" style="margin-bottom:0">試著把 GPU 數量調到約 <strong>1,280</strong> 張、MFU 調到 <strong>40%</strong>、模型維持 <strong>70B / 15T tokens</strong>——你會落在跟影片標題「70B 模型要訓 144 天」同一個量級。這組假設本身參考了 Llama 3 70B 公開揭露的訓練規模（約 15T tokens、實測 MFU 約 38–43%），用來說明這條公式的估算力，而不是宣稱重現了影片內部完全相同的假設。</p>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section id="ch-3" data-title="Tokenization / BPE">
+      <div class="content-col">
+        <span class="stamp">03 · 前處理</span>
+        <h2 class="ch-title">文字怎麼變成 token：BPE 逐步合併</h2>
+        <p class="lede">6ND 公式裡的 D 是「token 數」，不是「字數」——而 token 從哪裡來，取決於一個很單純的貪心演算法。</p>
+        <p>Byte Pair Encoding（BPE）的規則只有一句話：從最小的單位（字元）開始，每一輪把「目前語料裡出現頻率最高」的相鄰符號對合併成一個新符號，重複幾萬次，直到湊到想要的詞彙表大小。詞彙表越大，同樣一段文字被切成的 token 數越少（訓練變快），但每個 embedding 也要更大的表——這是一個直接的取捨。</p>
+        <p>下面是教科書等級的經典範例語料，按頻率標註：<span class="num">low</span>×5、<span class="num">lower</span>×2、<span class="num">newest</span>×6、<span class="num">widest</span>×3。點「下一步合併」，看真正的 BPE 演算法怎麼一步步把字元黏成子詞。</p>
+      </div>
+
+      <div class="calc wide-col" id="calcBpe">
+        <div class="calc-head"><h4>互動：逐步執行 BPE 合併</h4></div>
+        <div id="bpeWords"></div>
+        <div class="bpe-step-info" id="bpeInfo">尚未開始合併，目前每個詞都被拆到字元等級。</div>
+        <div class="btn-row">
+          <button class="btn ghost" id="bpePrev" disabled>← 上一步</button>
+          <button class="btn" id="bpeNext">下一步合併 →</button>
+          <button class="btn ghost" id="bpeReset">重設</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section id="ch-4" data-title="顯存帳單">
+      <div class="content-col">
+        <span class="stamp">04 · 顯存</span>
+        <h2 class="ch-title">顯存帳單，以及 H100 的規格陷阱</h2>
+        <p class="lede">「這台卡塞不塞得下」比「這台卡多快」更常是你真正的限制。</p>
+        <p>訓練時，一個參數不是只占一份記憶體。用主流的混合精度 + Adam 優化器來算：bf16 權重 2 bytes、bf16 梯度 2 bytes、fp32 主權重備份 4 bytes、Adam 的一階動量與二階動量各 4 bytes（都存 fp32）——加起來 <strong>約 16 bytes / 參數</strong>，是你直覺中「權重本身」占用量的 8 倍。這還沒算會隨批次大小和序列長度變動的「活化值（activations）」。</p>
+      </div>
+
+      <div class="calc wide-col" id="calcVram">
+        <div class="calc-head">
+          <h4>算算看：這個模型要吃多少顯存</h4>
+          <div class="preset-row">
+            <button class="preset-btn" data-mode="train">訓練（混合精度 + Adam）</button>
+            <button class="preset-btn" data-mode="infer">推理（只載權重）</button>
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label>模型參數量 N <span class="val" id="v-VN"></span></label>
+            <input type="range" id="s-VN" min="8" max="12.3" step="0.02">
+          </div>
+          <div class="field" id="fieldPrecision">
+            <label>推理精度</label>
+            <select id="s-prec">
+              <option value="2">bf16 / fp16（2 bytes）</option>
+              <option value="1">fp8（1 byte）</option>
+              <option value="4">fp32（4 bytes）</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:20px">
+          <div class="bar-row"><div class="bar-label">bf16 權重</div><div class="bar-track"><div class="bar-seg" id="bar-w" style="background:var(--accent)"></div></div><div class="bar-val tabular" id="val-w">–</div></div>
+          <div class="bar-row" id="row-g"><div class="bar-label">bf16 梯度</div><div class="bar-track"><div class="bar-seg" id="bar-g" style="background:var(--accent2)"></div></div><div class="bar-val tabular" id="val-g">–</div></div>
+          <div class="bar-row" id="row-m"><div class="bar-label">fp32 主權重</div><div class="bar-track"><div class="bar-seg" id="bar-m" style="background:var(--mem-c)"></div></div><div class="bar-val tabular" id="val-m">–</div></div>
+          <div class="bar-row" id="row-o"><div class="bar-label">Adam 動量 ×2</div><div class="bar-track"><div class="bar-seg" id="bar-o" style="background:var(--mem-d)"></div></div><div class="bar-val tabular" id="val-o">–</div></div>
+        </div>
+        <div class="calc-out">
+          <div class="stat"><div class="stat-label">總顯存需求</div><div class="stat-val accent tabular" id="o-vram">–</div><div class="stat-unit">GB</div></div>
+          <div class="stat"><div class="stat-label">需要幾張 H100 80GB</div><div class="stat-val tabular" id="o-ngpu">–</div><div class="stat-unit">張（不含活化值）</div></div>
+        </div>
+      </div>
+
+      <div class="wide-col">
+        <div class="callout">
+          <strong>H100 規格陷阱：</strong> 同一張「H100」，SXM 版 bf16 密集算力約 989 TFLOPS、頻寬 3.35 TB/s；PCIe 版只有約 756 TFLOPS、2.0 TB/s。廠商行銷簡報上常見的「1979 TFLOPS」，是疊加 FP8＋結構化稀疏兩層優化後的峰值，跟你實際跑 bf16 密集矩陣乘法能拿到的算力，差了將近一倍。買卡、估算力之前，先確認拿到手的是哪一個數字。
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section id="ch-5" data-title="架構趨同">
+      <div class="content-col">
+        <span class="stamp">05 · 架構</span>
+        <h2 class="ch-title">近二十個模型，架構長得越來越像</h2>
+        <p class="lede">把 2019 年到 2023 年公開的主要語言模型排在一起看，「創新」其實少得驚人。</p>
+        <p>CS336 把近二十個公開模型的架構選擇攤開比較，發現大家幾乎收斂到同一組答案：<strong>RMSNorm</strong>（比 LayerNorm 少算一次均值，更快）取代 LayerNorm、<strong>RoPE</strong>（旋轉式位置編碼，外推性較好）取代學習型絕對位置、<strong>SwiGLU</strong>（帶門控的激活函數）取代單純的 ReLU / GELU、線性層乾脆<strong>不放 bias</strong>（省參數也省顯存頻寬，效果幾乎沒差）。下表是其中具代表性的幾個模型，反白的格子是「後來成為主流」的選擇：</p>
+      </div>
+      <div class="tbl-wrap wide-col">
+        <table>
+          <thead><tr><th>模型</th><th>年份</th><th>正規化</th><th>位置編碼</th><th>激活函數</th><th>線性層 Bias</th></tr></thead>
+          <tbody id="archTable"></tbody>
+        </table>
+      </div>
+      <div class="content-col">
+        <p class="callout" style="margin-bottom:0">反直覺的地方在這裡：這幾年大部分「新模型」的差異，並不是架構上的突破，而是在同一組已經收斂的架構上，把資料、規模和訓練細節做得更好。</p>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section id="ch-6" data-title="搬資料 / KV cache">
+      <div class="content-col">
+        <span class="stamp">06 · 頻寬</span>
+        <h2 class="ch-title">搬資料才是成本：Compute-bound vs Memory-bound</h2>
+        <p class="lede">GPU 算力常常不是瓶頸——把資料從顯存搬到運算單元才是。</p>
+        <p>判斷一個運算是「算力受限（compute-bound）」還是「頻寬受限（memory-bound）」，看的是它的<strong>算術強度</strong>：每從顯存搬 1 byte 資料，能配上幾次浮點運算（FLOPs/Byte）。大矩陣乘法（GEMM）強度高，能榨乾 GPU 的峰值算力；但像 LayerNorm、Softmax，或者讀寫 KV cache 這類「搬得多、算得少」的操作，強度很低，不管 GPU 算力多強，都會卡在頻寬上。下面這張示意圖畫出這個關係（形狀是概念性的，不代表精確量測值）：</p>
+      </div>
+      <div class="wide-col">
+        <svg class="diagram" viewBox="0 0 640 260" role="img" aria-label="Roofline 概念圖：算術強度低的運算受限於頻寬，算術強度高的運算受限於峰值算力">
+          <line x1="60" y1="20" x2="60" y2="220" stroke="var(--ink-faint)" stroke-width="1.5"/>
+          <line x1="60" y1="220" x2="600" y2="220" stroke="var(--ink-faint)" stroke-width="1.5"/>
+          <text x="30" y="16" fill="var(--ink-faint)" font-size="10">算力</text>
+          <text x="580" y="238" fill="var(--ink-faint)" font-size="10">算術強度</text>
+          <polyline points="60,220 240,60 600,60" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+          <line x1="240" y1="60" x2="240" y2="220" stroke="var(--grid-line)" stroke-width="1" stroke-dasharray="3 4"/>
+          <text x="128" y="150" fill="var(--ink-soft)" font-size="11">← 頻寬受限（斜坡）</text>
+          <text x="330" y="52" fill="var(--ink-soft)" font-size="11">算力受限（平頂）→</text>
+          <circle cx="110" cy="196" r="6" fill="var(--accent2)"/>
+          <text x="122" y="200" fill="var(--ink)" font-size="11">KV cache 讀取</text>
+          <circle cx="150" cy="182" r="6" fill="var(--accent2)"/>
+          <text x="162" y="186" fill="var(--ink)" font-size="11">LayerNorm / Softmax</text>
+          <circle cx="430" cy="60" r="6" fill="var(--accent)"/>
+          <text x="442" y="64" fill="var(--ink)" font-size="11">大矩陣乘法 GEMM</text>
+        </svg>
+      </div>
+      <div class="content-col">
+        <h3>KV cache：為什麼生成一個 token 比訓練時貴</h3>
+        <p>自迴歸生成時，每個新 token 都要「注意」前面所有 token，於是把每一層、每個 token 的 Key、Value 投影快取起來，避免整段重算——這就是 KV cache。但它會隨序列長度線性長大，而且<strong>每生成一個新 token，就要把整個 cache 完整讀一遍</strong>。這是一個典型的低強度、高搬運量操作，所以推理的延遲常常卡在「顯存頻寬夠不夠快把 cache 讀出來」，而不是「GPU 算得夠不夠快」。</p>
+      </div>
+      <div class="calc wide-col" id="calcKv">
+        <div class="calc-head"><h4>算算看：KV cache 有多大</h4></div>
+        <div class="field-grid">
+          <div class="field">
+            <label>模型量級</label>
+            <select id="s-kvmodel">
+              <option value="7">7B（32 層 · d_model 4096）</option>
+              <option value="70">70B（80 層 · d_model 8192）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>上下文長度 <span class="val" id="v-kvlen"></span></label>
+            <input type="range" id="s-kvlen" min="10" max="17" step="0.1">
+          </div>
+        </div>
+        <div class="calc-out">
+          <div class="stat"><div class="stat-label">KV cache 大小</div><div class="stat-val accent tabular" id="o-kvsize">–</div><div class="stat-unit">GB（batch=1）</div></div>
+          <div class="stat"><div class="stat-label">每個 token 至少要讀</div><div class="stat-val tabular" id="o-kvms">–</div><div class="stat-unit">毫秒（H100 頻寬上限）</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section id="ch-7" data-title="MoE">
+      <div class="content-col">
+        <span class="stamp">07 · 稀疏化</span>
+        <h2 class="ch-title">MoE：參數變多，算力不太變</h2>
+        <p class="lede">Mixture-of-Experts 把「模型容量」和「每個 token 的運算量」拆成兩件事。</p>
+        <p>一個 MoE 層裡放了一堆平行的專家（expert）子網路，但每個 token 只會被一個路由器（router）分配給其中少數幾個（例如 8 選 2）。<strong>總參數量</strong>隨專家數量線性增加，但<strong>單一 token 實際觸發的運算量</strong>只取決於「選了幾個」，跟「總共有幾個」無關。代價是：沒被選到的專家權重雖然不參與這個 token 的計算，仍然得整份放在顯存裡——所以 MoE 省的是算力，不是顯存。</p>
+      </div>
+      <div class="calc wide-col" id="calcMoe">
+        <div class="calc-head"><h4>拖拖看：專家數量 vs. 實際算力</h4></div>
+        <div class="field-grid">
+          <div class="field">
+            <label>專家總數 E <span class="val" id="v-E"></span></label>
+            <input type="range" id="s-E" min="1" max="64" step="1">
+          </div>
+          <div class="field">
+            <label>每個 token 啟用幾個 k <span class="val" id="v-K"></span></label>
+            <input type="range" id="s-K" min="1" max="8" step="1">
+          </div>
+        </div>
+        <div style="margin-top:20px">
+          <div class="bar-row"><div class="bar-label">總參數（容量）</div><div class="bar-track"><div class="bar-seg" id="bar-total" style="background:var(--accent2)"></div></div><div class="bar-val tabular" id="val-total">–</div></div>
+          <div class="bar-row"><div class="bar-label">單 token 啟用參數</div><div class="bar-track"><div class="bar-seg" id="bar-active" style="background:var(--accent)"></div></div><div class="bar-val tabular" id="val-active">–</div></div>
+        </div>
+        <p class="callout" style="margin-bottom:0">固定 k，把 E 拉到最大——你會看到「總參數（容量）」一直往右長，但「單 token 啟用參數（算力）」動也不動。這就是「參數變多，算力不變」的具體樣子。</p>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section id="ch-8" data-title="GPU 剪刀差">
+      <div class="content-col">
+        <span class="stamp">08 · 硬體</span>
+        <h2 class="ch-title">GPU 剪刀差，以及為什麼需要手刻 Kernel</h2>
+        <p class="lede">這幾代 GPU，算力長得比頻寬快得多——兩條線像剪刀一樣越張越開。</p>
+        <p>把 V100 當作 1 倍基準：peak 算力從 V100 到 H100 成長了將近 8 倍，記憶體頻寬只成長了不到 4 倍。算力長得快、頻寬長得慢，代表越來越多原本「算力受限」的操作，會被拖回「頻寬受限」——而樸素、沒特別優化的程式碼，往往正好把時間花在那些低強度的搬運上。這正是 Lecture 6 講 Triton / 手寫 kernel 的動機：把好幾個小操作融合成一個 kernel、減少資料在顯存和運算單元間來回搬運的次數，才能真正把成長出來的算力用上。</p>
+      </div>
+      <div class="wide-col" id="gpuChart"></div>
+    </section>
+
+    <!-- 9 -->
+    <section id="ch-9" data-title="總結">
+      <div class="content-col">
+        <span class="stamp">09 · 總結</span>
+        <h2 class="ch-title">上集帶走的三個判斷</h2>
+        <p class="lede">整理過前六講之後，可以歸納出三個貫穿全片、彼此呼應的判斷：</p>
+      </div>
+      <div class="takeaway-grid wide-col">
+        <div class="takeaway">
+          <div class="tn">01</div>
+          <h4>訓練成本可以被預估，不用猜</h4>
+          <p>6ND 公式把「訓練要花多久、多少錢」變成幾個乘除法，幾乎任何一個公開模型的訓練規模，你都能自己在餐巾紙上重算一次。</p>
+        </div>
+        <div class="takeaway">
+          <div class="tn">02</div>
+          <h4>架構已經收斂，效率才是戰場</h4>
+          <p>RMSNorm、RoPE、SwiGLU、無 bias 幾乎是這幾年的標準配備。真正拉開差距的，是資料、規模、以及把同一份算力和顯存用得多乾淨。</p>
+        </div>
+        <div class="takeaway">
+          <div class="tn">03</div>
+          <h4>瓶頸幾乎不在你以為的地方</h4>
+          <p>它很少是「算力不夠強」，更常是顯存塞不下（16 bytes/參數的優化器狀態）、或資料搬得不夠快（KV cache、GPU 剪刀差）。這也是為什麼 MoE 和手刻 kernel 都在對付同一件事。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 quiz -->
+    <section id="ch-10" data-title="隨堂測驗">
+      <div class="content-col">
+        <span class="stamp">10 · 測驗</span>
+        <h2 class="ch-title">隨堂測驗</h2>
+        <p class="lede">八題，涵蓋前面每一節。答錯也沒關係，答案下面會附一句話解釋。</p>
+      </div>
+      <div class="wide-col" id="quizWrap"></div>
+    </section>
+
+    <footer>
+      <p>本頁是根據 YouTube 影片《從零開始訓練一個大型語言模型｜Stanford 公開課｜上集》（頻道：Jim AI Notebook）的章節架構與主題所做的互動式延伸學習筆記，內容與計算機為作者根據 Stanford CS336（Language Modeling from Scratch, Spring 2025）公開課程的一般性知識重新整理、換算而成，並非影片逐字稿或官方教材，數字如與影片或課程原始簡報略有出入，請以原始來源為準。</p>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- shared formatting ---------------- */
+  function fmtCount(n){
+    if(n>=1e12) return (n/1e12).toFixed(n>=1e13?1:2).replace(/\.0+$/,'')+'T';
+    if(n>=1e9) return (n/1e9).toFixed(n>=1e10?1:2).replace(/\.0+$/,'')+'B';
+    if(n>=1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'')+'M';
+    if(n>=1e3) return (n/1e3).toFixed(1).replace(/\.0$/,'')+'K';
+    return Math.round(n).toString();
+  }
+  function fmtInt(n){ return Math.round(n).toLocaleString('en-US'); }
+  function fmtGB(gb){
+    if(gb>=1024) return (gb/1024).toFixed(2)+' TB';
+    return gb.toFixed(gb<10?2:1)+' GB';
+  }
+
+  /* ---------------- GPU presets (single source of truth) ---------------- */
+  var GPUS = {
+    'h100-sxm': {label:'H100 SXM · bf16 密集 989 TFLOPS', flops:989e12, bw:3.35e12, mem:80},
+    'h100-pcie': {label:'H100 PCIe · bf16 密集 756 TFLOPS', flops:756e12, bw:2.0e12, mem:80},
+    'h100-fp8': {label:'H100 SXM · FP8+稀疏 1979 TFLOPS（行銷數字）', flops:1979e12, bw:3.35e12, mem:80},
+    'a100-sxm': {label:'A100 SXM 80GB · bf16 密集 312 TFLOPS', flops:312e12, bw:2.039e12, mem:80},
+    'v100': {label:'V100 · fp16 密集 125 TFLOPS', flops:125e12, bw:0.9e12, mem:32}
+  };
+
+  /* ================= 6ND CALCULATOR ================= */
+  (function(){
+    var elN=document.getElementById('s-N'), elD=document.getElementById('s-D'),
+        elG=document.getElementById('s-G'), elM=document.getElementById('s-M'),
+        elGPU=document.getElementById('s-GPU'), elP=document.getElementById('s-P');
+
+    Object.keys(GPUS).forEach(function(k){
+      var o=document.createElement('option'); o.value=k; o.textContent=GPUS[k].label; elGPU.appendChild(o);
+    });
+
+    var PRESETS={
+      llama70b:{N:Math.log10(70e9), D:Math.log10(15e12), G:Math.log10(1280), M:40, gpu:'h100-sxm', P:2},
+      small:{N:Math.log10(7e9), D:Math.log10(2e12), G:Math.log10(64), M:35, gpu:'a100-sxm', P:1.5},
+      frontier:{N:Math.log10(1.8e12), D:Math.log10(13e12), G:Math.log10(16000), M:38, gpu:'h100-sxm', P:2.5}
+    };
+
+    function apply(p){
+      elN.value=p.N; elD.value=p.D; elG.value=p.G; elM.value=p.M; elGPU.value=p.gpu; elP.value=p.P;
+      render();
+    }
+
+    function render(){
+      var N=Math.pow(10, parseFloat(elN.value));
+      var D=Math.pow(10, parseFloat(elD.value));
+      var G=Math.round(Math.pow(10, parseFloat(elG.value)));
+      var MFU=parseFloat(elM.value)/100;
+      var gpu=GPUS[elGPU.value];
+      var pricePerHr=parseFloat(elP.value);
+
+      document.getElementById('v-N').textContent=fmtCount(N);
+      document.getElementById('v-D').textContent=fmtCount(D)+' tokens';
+      document.getElementById('v-G').textContent=fmtInt(G)+' 張';
+      document.getElementById('v-M').textContent=Math.round(MFU*100)+'%';
+      document.getElementById('v-P').textContent='$'+pricePerHr.toFixed(1);
+
+      var totalFlops=6*N*D;
+      var effectivePerGpu=gpu.flops*MFU;
+      var gpuDaysSeconds=totalFlops/effectivePerGpu;
+      var gpuDays=gpuDaysSeconds/86400;
+      var wallSeconds=totalFlops/(effectivePerGpu*G);
+      var wallDays=wallSeconds/86400;
+      var wallHours=wallSeconds/3600;
+      var cost=wallHours*G*pricePerHr;
+
+      document.getElementById('o-flops').textContent=totalFlops.toExponential(2);
+      document.getElementById('o-gpudays').textContent=fmtInt(gpuDays);
+      if(wallDays<1){
+        document.getElementById('o-days').textContent=wallHours.toFixed(1);
+        document.getElementById('o-days-sub').textContent='小時';
+      } else {
+        document.getElementById('o-days').textContent=wallDays.toFixed(1);
+        document.getElementById('o-days-sub').textContent='天 (~'+(wallDays/30).toFixed(1)+' 個月)';
+      }
+      document.getElementById('o-cost').textContent='$'+ (cost>=1e6? (cost/1e6).toFixed(2)+'M' : (cost>=1e3? (cost/1e3).toFixed(0)+'K': cost.toFixed(0)) );
+    }
+
+    [elN,elD,elG,elM,elGPU,elP].forEach(function(el){ el.addEventListener('input', render); });
+    document.querySelectorAll('#calc6nd .preset-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){ apply(PRESETS[btn.dataset.preset]); });
+    });
+    apply(PRESETS.llama70b);
+  })();
+
+  /* ================= BPE STEPPER ================= */
+  (function(){
+    var corpus={low:5, lower:2, newest:6, widest:3};
+    var vocab={}, steps=[], idx=-1;
+    Object.keys(corpus).forEach(function(w){ vocab[w]=w.split('').concat(['·']); });
+
+    function computeSteps(n){
+      var localVocab={}; Object.keys(vocab).forEach(function(w){ localVocab[w]=vocab[w].slice(); });
+      var result=[];
+      for(var i=0;i<n;i++){
+        var pairs={};
+        Object.keys(corpus).forEach(function(w){
+          var syms=localVocab[w];
+          for(var j=0;j<syms.length-1;j++){
+            var key=JSON.stringify([syms[j],syms[j+1]]);
+            pairs[key]=(pairs[key]||0)+corpus[w];
+          }
+        });
+        var entries=Object.keys(pairs).map(function(k){return [k,pairs[k]];});
+        if(!entries.length) break;
+        entries.sort(function(a,b){ return b[1]-a[1]; });
+        var best=entries[0];
+        var parts=JSON.parse(best[0]);
+        var a=parts[0], b=parts[1], merged=a+b, count=best[1];
+        Object.keys(corpus).forEach(function(w){
+          var syms=localVocab[w], out=[], j=0;
+          while(j<syms.length){
+            if(j<syms.length-1 && syms[j]===a && syms[j+1]===b){ out.push(merged); j+=2; }
+            else { out.push(syms[j]); j+=1; }
+          }
+          localVocab[w]=out;
+        });
+        result.push({a:a,b:b,merged:merged,count:count,snapshot:JSON.parse(JSON.stringify(localVocab))});
+      }
+      return result;
+    }
+    steps=computeSteps(10);
+
+    function renderState(state, highlight){
+      var wrap=document.getElementById('bpeWords');
+      wrap.innerHTML='';
+      Object.keys(corpus).forEach(function(w){
+        var row=document.createElement('span'); row.className='bpe-word';
+        state[w].forEach(function(sym){
+          var s=document.createElement('span'); s.className='bpe-sym';
+          if(highlight && sym===highlight) s.className+=' merged';
+          s.textContent=sym; row.appendChild(s);
+        });
+        var f=document.createElement('span'); f.className='bpe-freq'; f.textContent='× '+corpus[w];
+        row.appendChild(f);
+        wrap.appendChild(row);
+      });
+    }
+
+    function renderInfo(){
+      var info=document.getElementById('bpeInfo');
+      if(idx<0){ info.textContent='尚未開始合併，目前每個詞都被拆到字元等級。'; return; }
+      var s=steps[idx];
+      info.innerHTML='第 '+(idx+1)+' 次合併：「<b>'+s.a+'</b>」+「<b>'+s.b+'</b>」→「<b>'+s.merged+'</b>」　　（這對相鄰符號在語料中共出現 <b>'+s.count+'</b> 次，是目前最高頻）';
+    }
+
+    function update(){
+      var state = idx<0 ? vocab : steps[idx].snapshot;
+      renderState(state, idx<0?null:steps[idx].merged);
+      renderInfo();
+      document.getElementById('bpePrev').disabled = idx<0;
+      document.getElementById('bpeNext').disabled = idx>=steps.length-1;
+    }
+
+    document.getElementById('bpeNext').addEventListener('click', function(){ if(idx<steps.length-1){ idx++; update(); } });
+    document.getElementById('bpePrev').addEventListener('click', function(){ if(idx>-1){ idx--; update(); } });
+    document.getElementById('bpeReset').addEventListener('click', function(){ idx=-1; update(); });
+    update();
+  })();
+
+  /* ================= VRAM CALCULATOR ================= */
+  (function(){
+    var elVN=document.getElementById('s-VN'), elPrec=document.getElementById('s-prec');
+    var mode='train';
+
+    function setMode(m){
+      mode=m;
+      document.getElementById('fieldPrecision').style.display = (m==='infer') ? 'flex':'none';
+      ['row-g','row-m','row-o'].forEach(function(id){ document.getElementById(id).style.display = (m==='train')?'flex':'none'; });
+      render();
+    }
+
+    function render(){
+      var N=Math.pow(10, parseFloat(elVN.value));
+      document.getElementById('v-VN').textContent=fmtCount(N);
+      var wBytes, gBytes=0, mBytes=0, oBytes=0;
+      if(mode==='train'){
+        wBytes=2*N; gBytes=2*N; mBytes=4*N; oBytes=8*N;
+      } else {
+        wBytes=parseFloat(elPrec.value)*N; gBytes=0; mBytes=0; oBytes=0;
+      }
+      var total=wBytes+gBytes+mBytes+oBytes;
+      var maxSeg=Math.max(wBytes,1);
+      function setBar(id,valId,bytes,base){
+        var gb=bytes/1e9;
+        document.getElementById(valId).textContent=fmtGB(gb);
+        document.getElementById(id).style.width= (total>0? (bytes/total*100):0)+'%';
+      }
+      setBar('bar-w','val-w',wBytes);
+      if(mode==='train'){
+        setBar('bar-g','val-g',gBytes);
+        setBar('bar-m','val-m',mBytes);
+        setBar('bar-o','val-o',oBytes);
+      }
+      var totalGB=total/1e9;
+      document.getElementById('o-vram').textContent=fmtGB(totalGB);
+      document.getElementById('o-ngpu').textContent=Math.max(1, Math.ceil(totalGB/80));
+    }
+
+    document.querySelectorAll('#calcVram .preset-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        document.querySelectorAll('#calcVram .preset-btn').forEach(function(b){b.style.borderColor='';b.style.color='';});
+        btn.style.borderColor='var(--accent)'; btn.style.color='var(--accent)';
+        setMode(btn.dataset.mode);
+      });
+    });
+    elVN.addEventListener('input', render);
+    elPrec.addEventListener('input', render);
+    document.querySelector('#calcVram .preset-btn[data-mode="train"]').click();
+    elVN.value = Math.log10(70e9);
+    render();
+  })();
+
+  /* ================= ARCHITECTURE TABLE ================= */
+  (function(){
+    var rows=[
+      {m:'GPT-2 / GPT-3', y:2019, norm:'LayerNorm', pos:'學習型絕對位置', act:'GELU', bias:'有'},
+      {m:'GPT-J-6B', y:2021, norm:'LayerNorm', pos:'RoPE', act:'GELU', bias:'有'},
+      {m:'GPT-NeoX-20B', y:2022, norm:'LayerNorm', pos:'RoPE', act:'GELU', bias:'部分'},
+      {m:'OPT', y:2022, norm:'LayerNorm', pos:'學習型絕對位置', act:'ReLU', bias:'有'},
+      {m:'BLOOM', y:2022, norm:'LayerNorm', pos:'ALiBi', act:'GELU', bias:'有'},
+      {m:'PaLM', y:2022, norm:'LayerNorm（並行層）', pos:'RoPE', act:'SwiGLU', bias:'無'},
+      {m:'LLaMA', y:2023, norm:'RMSNorm', pos:'RoPE', act:'SwiGLU', bias:'無'},
+      {m:'LLaMA 2 / 3', y:2023, norm:'RMSNorm', pos:'RoPE', act:'SwiGLU', bias:'無'},
+      {m:'Mistral 7B', y:2023, norm:'RMSNorm', pos:'RoPE', act:'SwiGLU', bias:'無'},
+      {m:'Falcon', y:2023, norm:'LayerNorm（並行層）', pos:'RoPE', act:'GELU', bias:'無'}
+    ];
+    var hit={norm:'RMSNorm', pos:'RoPE', act:'SwiGLU', bias:'無'};
+    var body=document.getElementById('archTable');
+    rows.forEach(function(r){
+      var tr=document.createElement('tr');
+      function cell(val,key){
+        var td=document.createElement('td');
+        if(key && val===hit[key]){ var c=document.createElement('span'); c.className='chip hit'; c.textContent=val; td.appendChild(c); }
+        else td.textContent=val;
+        return td;
+      }
+      tr.appendChild(cell(r.m)); tr.appendChild(cell(r.y));
+      tr.appendChild(cell(r.norm,'norm')); tr.appendChild(cell(r.pos,'pos'));
+      tr.appendChild(cell(r.act,'act')); tr.appendChild(cell(r.bias,'bias'));
+      body.appendChild(tr);
+    });
+  })();
+
+  /* ================= KV CACHE CALCULATOR ================= */
+  (function(){
+    var models={'7':{L:32,d:4096},'70':{L:80,d:8192}};
+    var elModel=document.getElementById('s-kvmodel'), elLen=document.getElementById('s-kvlen');
+    function render(){
+      var cfg=models[elModel.value];
+      var seq=Math.round(Math.pow(2, parseFloat(elLen.value)));
+      document.getElementById('v-kvlen').textContent=fmtCount(seq)+' tokens';
+      var bytes = 2 * cfg.L * cfg.d * seq * 2; // K+V, bf16(2 bytes), batch=1
+      var gb=bytes/1e9;
+      document.getElementById('o-kvsize').textContent=fmtGB(gb);
+      var bw=GPUS['h100-sxm'].bw;
+      var ms = (bytes/bw)*1000;
+      document.getElementById('o-kvms').textContent=ms.toFixed(3);
+    }
+    elModel.addEventListener('input', render);
+    elLen.addEventListener('input', render);
+    elLen.value=Math.log2(4096);
+    render();
+  })();
+
+  /* ================= MOE CALCULATOR ================= */
+  (function(){
+    var BASE=2e9, PE=0.2e9; // base dense params, params per expert
+    var elE=document.getElementById('s-E'), elK=document.getElementById('s-K');
+    function render(){
+      var E=parseInt(elE.value,10), K=Math.min(parseInt(elK.value,10), E);
+      document.getElementById('v-E').textContent=E;
+      document.getElementById('v-K').textContent=K;
+      var total=BASE+E*PE, active=BASE+K*PE;
+      document.getElementById('val-total').textContent=fmtCount(total);
+      document.getElementById('val-active').textContent=fmtCount(active);
+      var maxVal=BASE+64*PE;
+      document.getElementById('bar-total').style.width=(total/maxVal*100)+'%';
+      document.getElementById('bar-active').style.width=(active/maxVal*100)+'%';
+    }
+    elE.addEventListener('input', function(){ if(parseInt(elK.value,10)>parseInt(elE.value,10)) elK.value=elE.value; render(); });
+    elK.addEventListener('input', render);
+    elE.value=8; elK.value=2;
+    render();
+  })();
+
+  /* ================= GPU SCISSORS CHART ================= */
+  (function(){
+    var gens=[
+      {name:'V100', flops:125, bw:0.9},
+      {name:'A100', flops:312, bw:2.039},
+      {name:'H100', flops:989, bw:3.35}
+    ];
+    var base=gens[0];
+    var series=gens.map(function(g){ return {name:g.name, flopsX: g.flops/base.flops, bwX: g.bw/base.bw}; });
+    var W=640,H=280,padL=50,padR=30,padT=30,padB=40;
+    var maxX=Math.max.apply(null, series.map(function(s){return Math.max(s.flopsX,s.bwX);}));
+    function X(i){ return padL + i*((W-padL-30)/(series.length-1)); }
+    function Y(v){ return H-padB - (v/maxX)*(H-padB-padT); }
+    var flopsPts=series.map(function(s,i){return X(i)+','+Y(s.flopsX);}).join(' ');
+    var bwPts=series.map(function(s,i){return X(i)+','+Y(s.bwX);}).join(' ');
+    var dots1=series.map(function(s,i){return '<circle cx="'+X(i)+'" cy="'+Y(s.flopsX)+'" r="5" fill="var(--accent)"/><text x="'+(X(i)+8)+'" y="'+(Y(s.flopsX)-6)+'" font-size="11" fill="var(--ink)">'+s.flopsX.toFixed(1)+'×</text>';}).join('');
+    var dots2=series.map(function(s,i){return '<circle cx="'+X(i)+'" cy="'+Y(s.bwX)+'" r="5" fill="var(--accent2)"/><text x="'+(X(i)+8)+'" y="'+(Y(s.bwX)+16)+'" font-size="11" fill="var(--ink)">'+s.bwX.toFixed(1)+'×</text>';}).join('');
+    var xlabels=series.map(function(s,i){return '<text x="'+X(i)+'" y="'+(H-16)+'" font-size="12" fill="var(--ink-soft)" text-anchor="middle">'+s.name+'</text>';}).join('');
+    var svg='<svg class="diagram" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="GPU 世代峰值算力與記憶體頻寬成長對比，以 V100 為 1 倍基準">'+
+      '<line x1="'+padL+'" y1="'+padT+'" x2="'+padL+'" y2="'+(H-padB)+'" stroke="var(--ink-faint)"/>'+
+      '<line x1="'+padL+'" y1="'+(H-padB)+'" x2="'+(W-30)+'" y2="'+(H-padB)+'" stroke="var(--ink-faint)"/>'+
+      '<text x="14" y="'+padT+'" font-size="10" fill="var(--ink-faint)">倍數</text>'+
+      '<polyline points="'+flopsPts+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>'+
+      '<polyline points="'+bwPts+'" fill="none" stroke="var(--accent2)" stroke-width="3" stroke-linecap="round"/>'+
+      dots1+dots2+xlabels+
+      '</svg>';
+    document.getElementById('gpuChart').innerHTML = svg +
+      '<div class="legend-row"><span><span class="sw" style="background:var(--accent)"></span>峰值算力（FLOPS）</span><span><span class="sw" style="background:var(--accent2)"></span>記憶體頻寬（GB/s）</span></div>';
+  })();
+
+  /* ================= QUIZ ================= */
+  (function(){
+    var Q=[
+      {q:'6ND 公式中，反向傳播的運算量為什麼大約是正向傳播的兩倍？', opts:['因為要多算一次 loss','因為反向傳播要對每個矩陣乘法各求一次「對輸入的梯度」與「對權重的梯度」，運算量約為正向的兩倍','因為顯卡在反向時速度變慢','這只是經驗法則，沒有原因'], a:1, e:'前向做一次矩陣乘法，反向要多算兩份梯度，所以是 4N，加上前向的 2N，總共 6N。'},
+      {q:'混合精度訓練搭配 Adam，為什麼大約需要「16 bytes / 參數」的顯存？', opts:['因為要同時存 bf16 權重、bf16 梯度、fp32 主權重，以及 Adam 的一階與二階動量（皆 fp32）','因為顯卡廠商刻意浪費記憶體','因為每個參數要重複存 8 次備份','這是灌水的行銷數字'], a:0, e:'2(權重)+2(梯度)+4(fp32主權重)+4(動量m)+4(動量v) = 16 bytes。'},
+      {q:'BPE（位元組對編碼）的合併規則是什麼？', opts:['隨機挑選相鄰符號合併','每一輪都合併「目前出現頻率最高」的相鄰符號對，直到達到目標詞彙量','從最長的字串開始往下切','依照字母順序合併'], a:1, e:'BPE 是貪心演算法：永遠合併當下頻率最高的那一對相鄰符號。'},
+      {q:'「Compute-bound」和「Memory-bound」的差異是？', opts:['前者代表模型比較貴，後者比較便宜','前者受限於 GPU 峰值算力，後者受限於資料搬運頻寬，算術強度（FLOPs/Byte）低的運算通常屬於後者','兩者是同一件事的不同說法','只有訓練會遇到，推理不會'], a:1, e:'算術強度低（搬得多、算得少）的操作會卡在頻寬上，跟 GPU 算力再強都沒關係。'},
+      {q:'KV cache 存在的目的是？', opts:['加快 tokenizer 的合併速度','讓每個新 token 生成時不必重算前面所有 token 的 Key/Value 投影，但快取本身會隨序列長度線性增加，讀取它會變成頻寬瓶頸','用來儲存模型的權重','只在訓練時使用，推理不需要'], a:1, e:'KV cache 省的是重複計算，但代價是隨長度增長、且每步都要整份讀取。'},
+      {q:'Mixture-of-Experts 為什麼能做到「總參數變多，但單一 token 的算力（FLOPs）不太變」？', opts:['因為 MoE 會把運算壓縮','因為每個 token 只會被路由到少數幾個 expert（如 8 選 2），其餘 expert 的參數雖占用顯存，但不參與這個 token 的運算','因為 MoE 模型的參數本來就比較小','因為 GPU 會自動跳過沒用到的參數，不占顯存'], a:1, e:'總參數＝容量，隨專家數線性增加；啟用參數＝算力，只跟每個 token 選了幾個專家有關。'},
+      {q:'「H100 規格陷阱」指的是什麼？', opts:['H100 只是行銷噱頭，實際上比 A100 慢','廠商公布的峰值算力常疊加了低精度（如 FP8）與結構化稀疏，實際訓練常用的 bf16 密集算力往往只有掛牌數字的一半左右，且 SXM 與 PCIe 版本規格也不同','H100 沒有真的 80GB 顯存','所有 GPU 的算力數字都是假的'], a:1, e:'989（bf16密集）跟 1979（FP8+稀疏）差了將近一倍，而且還沒算 PCIe 版更低的規格。'},
+      {q:'「GPU 剪刀差」描述的現象是？', opts:['GPU 價格與效能的差距','近幾代 GPU 的峰值算力（FLOPS）成長速度，明顯快過記憶體頻寬的成長速度，兩條成長曲線像剪刀一樣越張越開，迫使工程師寫更貼近硬體的 kernel 來榨出算力','不同品牌 GPU 之間的價格戰','GPU 缺貨造成的漲價現象'], a:1, e:'V100→H100 算力成長約 8 倍，頻寬只成長不到 4 倍，落差越拉越大。'}
+    ];
+    var wrap=document.getElementById('quizWrap');
+    var answered=new Array(Q.length).fill(false);
+    var correctCount=0;
+
+    var scoreBar=document.createElement('div');
+    scoreBar.className='quiz-score';
+    scoreBar.innerHTML='<span>目前分數</span><span id="quizScoreVal">0 / '+Q.length+'</span>';
+
+    Q.forEach(function(item,qi){
+      var card=document.createElement('div'); card.className='quiz-q';
+      var h=document.createElement('h4'); h.textContent=(qi+1)+'. '+item.q; card.appendChild(h);
+      var optsWrap=document.createElement('div'); optsWrap.className='quiz-opts';
+      var explain=document.createElement('div'); explain.className='quiz-explain'; explain.textContent='💡 '+item.e;
+      item.opts.forEach(function(opt,oi){
+        var b=document.createElement('button'); b.className='quiz-opt'; b.textContent=opt;
+        b.addEventListener('click', function(){
+          if(answered[qi]) return;
+          answered[qi]=true;
+          Array.from(optsWrap.children).forEach(function(btn,i){
+            btn.disabled=true;
+            if(i===item.a) btn.classList.add('correct');
+            else if(i===oi) btn.classList.add('wrong');
+          });
+          explain.classList.add('show');
+          if(oi===item.a){ correctCount++; }
+          document.getElementById('quizScoreVal').textContent=correctCount+' / '+Q.length;
+        });
+        optsWrap.appendChild(b);
+      });
+      card.appendChild(optsWrap); card.appendChild(explain);
+      wrap.appendChild(card);
+    });
+    wrap.appendChild(scoreBar);
+  })();
+
+  /* ================= NAV / SCROLLSPY / PROGRESS ================= */
+  (function(){
+    var sections=Array.from(document.querySelectorAll('main > section, main > header.hero'));
+    var tocLinks=document.getElementById('tocLinks');
+    var mobileToc=document.getElementById('mobileToc');
+    var visited=new Set();
+
+    sections.forEach(function(sec,i){
+      var title=sec.dataset.title;
+      var a=document.createElement('a'); a.href='#'+sec.id;
+      a.innerHTML='<span class="n">'+String(i).padStart(2,'0')+'</span><span>'+title+'</span><span class="check">✓</span>';
+      a.dataset.target=sec.id;
+      tocLinks.appendChild(a);
+
+      var m=document.createElement('a'); m.href='#'+sec.id; m.textContent=(i===0?'開場':title);
+      m.dataset.target=sec.id;
+      mobileToc.appendChild(m);
+    });
+
+    function setActive(id){
+      document.querySelectorAll('.toc a, .mobile-toc a').forEach(function(a){
+        a.classList.toggle('active', a.dataset.target===id);
+      });
+    }
+    function updateProgress(){
+      var pct=Math.round(visited.size/sections.length*100);
+      document.getElementById('progressFill').style.width=pct+'%';
+      document.getElementById('progressLabel').textContent=visited.size+' / '+sections.length+' 已讀';
+    }
+
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          setActive(en.target.id);
+          if(en.intersectionRatio>0.4){
+            visited.add(en.target.id);
+            var link=document.querySelector('.toc a[data-target="'+en.target.id+'"]');
+            if(link) link.classList.add('visited');
+            updateProgress();
+          }
+        }
+      });
+    }, {threshold:[0.2,0.4,0.6], rootMargin:'-10% 0px -60% 0px'});
+    sections.forEach(function(s){ io.observe(s); });
+    updateProgress();
+  })();
+
+})();
+</script>
